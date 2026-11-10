@@ -464,22 +464,22 @@
     </Compile>
   </ItemGroup>
 
-	
+
 	  <ItemGroup Condition=" '$(Configuration)' == 'Debug' ">
 		<None Update="ExternalPointerData.xml">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
     </ItemGroup>
 
-	
+
 	  <ItemGroup>
 	    <EmbeddedResource Update="Properties\Resources.resx">
 	      <Generator>ResXFileCodeGenerator</Generator>
 	      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
 	    </EmbeddedResource>
-	  </ItemGroup>	
-	
-	
+	  </ItemGroup>
+
+
 	<ItemGroup>
     <None Update="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
@@ -493,13 +493,10 @@
 		<ApplicationIcon>HCM.ico</ApplicationIcon>
 		<BaseOutputPath></BaseOutputPath>
 	</PropertyGroup>
-	
-	<Target Name="PreBuild" BeforeTargets="PreBuildEvent">
-	  <Exec Command="powershell -ExecutionPolicy RemoteSigned $(SolutionDir)updateVersionInfo.ps1 -SolutionDir $(SolutionDir) -VersionInfo $(VersionPrefix) || set errorlevel=0&#xD;&#xA; " />
-	</Target>
-	
+
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
-	  <Exec Command="copy $(TargetDir)$(MSBuildProjectName).exe $(TargetDir)HaloCheckpointManager.exe /Y || set errorlevel=0 &#xD;&#xA;copy $(ProjectDir)ExternalPointerData.xml  $(OutDir)ExternalPointerData.xml /Y || set errorlevel=0" />
+	  <Copy SourceFiles="$(TargetDir)$(MSBuildProjectName).exe" DestinationFiles="$(TargetDir)HaloCheckpointManager.exe" />
+	  <Copy SourceFiles="$(ProjectDir)ExternalPointerData.xml" DestinationFiles="$(TargetDir)ExternalPointerData.xml" />
 	</Target>
 
 </Project>
