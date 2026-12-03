@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "DisplayPlayerInfo.h"
+
+#include <algorithm>
 #include "IMCCStateHook.h"
 #include "IMessagesGUI.h"
 #include "SettingsStateAndEvents.h"
@@ -34,6 +36,7 @@
 
 
 #include "RenderTextHelper.h"
+#include "ScopedImFontScaler.h"
 
 
 
@@ -56,8 +59,67 @@ private:
 	bool currentlyTrackingPlayer;
 	bool currentlyTrackingCustomObject;
 
-	std::string dataStringA = std::string( 500, '\0');
-	std::string dataStringB = std::string( 500, '\0');
+	struct TextBlockSize
+	{
+		size_t widestLineChars = 0;
+		size_t mostLines       = 0;
+	};
+
+	std::string   dataStringA;
+	std::string   dataStringB;
+	TextBlockSize dataStringABlockSize;
+	TextBlockSize dataStringBBlockSize;
+
+	std::atomic<bool> textLayoutChanged = true;
+	TextBlockSize     largestTextBlock;
+
+	TextBlockSize trackTextBlockSize(const std::string& text)
+	{
+		if (textLayoutChanged.exchange(false))
+		{
+			largestTextBlock = {};
+		}
+
+		size_t& widestLineChars = largestTextBlock.widestLineChars;
+		size_t& mostLines       = largestTextBlock.mostLines;
+		size_t  lineCount       = 0;
+		size_t  lineStart       = 0;
+		while (lineStart < text.size())
+		{
+			size_t lineEnd = text.find('\n', lineStart);
+			if (lineEnd == std::string::npos)
+			{
+				lineEnd = text.size();
+			}
+			const size_t lineChars = lineEnd - lineStart;
+			widestLineChars = std::max(lineChars, widestLineChars);
+			lineCount++;
+			lineStart = lineEnd + 1;
+		}
+		mostLines = std::max(lineCount, mostLines);
+		return largestTextBlock;
+	}
+
+	SimpleMath::Vector2 getTextBlockPosition(SimpleMath::Vector2 screenSize, TextBlockSize textBlockSize, SettingsEnums::ScreenAnchorEnum anchorCorner, SimpleMath::Vector2 margin)
+	{
+		ScopedImFontScaler setFont{ fontSize };
+		const SimpleMath::Vector2 blockSize = { ImGui::CalcTextSize("0").x * static_cast<float>(textBlockSize.widestLineChars), ImGui::GetFontSize() * static_cast<float>(textBlockSize.mostLines) };
+		const SimpleMath::Vector2 farCorner = screenSize - margin - blockSize;
+
+		switch (anchorCorner)
+		{
+			case SettingsEnums::ScreenAnchorEnum::TopLeft:
+				return margin;
+			case SettingsEnums::ScreenAnchorEnum::TopRight:
+				return { farCorner.x, margin.y };
+			case SettingsEnums::ScreenAnchorEnum::BottomRight:
+				return farCorner;
+			case SettingsEnums::ScreenAnchorEnum::BottomLeft:
+				return { margin.x, farCorner.y };
+			default:
+				throw HCMRuntimeException(std::format("Invalid enum value for Display2DInfoAnchorEnum: {}", static_cast<int>(anchorCorner)));
+		}
+	}
 
 	// main callbacks
 	ScopedCallback<RenderEvent> mRenderEventCallback;
@@ -99,6 +161,7 @@ private:
 			*dataString = getGameDataAsString.getDataString(!useDataA);
 			if (currentlyTrackingPlayer) dataString->append(getPlayerDataAsString.getDataString(!useDataA));
 			if (currentlyTrackingCustomObject) dataString->append(getEntityDataAsString.getDataString(!useDataA));
+			(!useDataA ? dataStringABlockSize : dataStringBBlockSize) = trackTextBlockSize(*dataString);
 
 			useDataA = !useDataA;
 		}
@@ -110,9 +173,7 @@ private:
 			lockOrThrow(settingsWeak, settings)
 			settings->display2DInfoToggle->GetValueDisplay() = false;
 			settings->display2DInfoToggle->UpdateValueWithInput();
-			
 		}
-	
 	}
 
 	// fires every frame, render dataString if isActive.
@@ -135,44 +196,15 @@ private:
 		LOG_ONCE(PLOG_DEBUG << "Rendering displayPlayerInfo data");
 		try
 		{
-			// select which data string to render
-
-			// just as a temporary implentation of the UI measure until implementation complete
-			//ImGui::SetNextWindowSize({100, 100});
-
 			lockOrThrow(settingsWeak, settings);
 
-			// calculate screen position of display info window
-			const SimpleMath::Vector2& cornerOffset = settings->display2DInfoScreenOffset->GetValue();
-			SimpleMath::Vector2 displayInfoScreenPosition;
-			switch (settings->display2DInfoAnchorCorner->GetValue())
-			{
-			case SettingsEnums::ScreenAnchorEnum::TopLeft:
-				displayInfoScreenPosition = cornerOffset ;
-				break;
+			const bool          renderDataA    = useDataA;
+			const std::string*  stringToRender = renderDataA ? &dataStringA : &dataStringB;
+			const TextBlockSize blockToRender  = renderDataA ? dataStringABlockSize : dataStringBBlockSize;
 
-			case SettingsEnums::ScreenAnchorEnum::TopRight:
-				displayInfoScreenPosition = {screenSize.x - cornerOffset.x, cornerOffset.y};
-				break;
-
-			case SettingsEnums::ScreenAnchorEnum::BottomRight:
-				displayInfoScreenPosition = { screenSize.x - cornerOffset.x, screenSize.y - cornerOffset.y };
-				break;
-
-			case SettingsEnums::ScreenAnchorEnum::BottomLeft:
-				displayInfoScreenPosition = { cornerOffset.x, screenSize.y - cornerOffset.y };
-				break;
-
-			default:
-					throw HCMRuntimeException(std::format("Invalid enum value for Display2DInfoAnchorEnum: ", settings->display2DInfoAnchorCorner->GetValue()));
-			}
-
-			//auto windowFlags = ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize;
+			const auto displayInfoScreenPosition = getTextBlockPosition(screenSize, blockToRender, settings->display2DInfoAnchorCorner->GetValue(), settings->display2DInfoScreenMargin->GetValue());
 
 			auto fontColour = ImGui::ColorConvertFloat4ToU32(settings->display2DInfoFontColour->GetValue());
-
-
-			std::string* stringToRender = useDataA ? &dataStringA : &dataStringB;
 
 			if (settings->display2DInfoOutline->GetValue())
 			{
@@ -211,7 +243,7 @@ private:
 				return;
 			}
 
-			
+
 
 
 			messagesGUI->addMessage(newValue ? "Enabling Player Info overlay." : "Disabling Player Info overlay");
@@ -243,7 +275,7 @@ private:
 
 
 	// settings callbacks (all bind to same func)
-	ScopedCallback<ToggleEvent> display2DInfoShowGameTickCallback; 
+	ScopedCallback<ToggleEvent> display2DInfoShowGameTickCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowAggroCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowRNGCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowBSPCallback;
@@ -261,7 +293,7 @@ private:
 	ScopedCallback<ToggleEvent> display2DInfoShowPlayerRechargeCooldownCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowPlayerVehicleHealthCallback;
 	ScopedCallback<ToggleEvent> display2DInfoTrackCustomObjectCallback;
-	ScopedCallback<eventpp::CallbackList<void(uint32_t&)>> display2DInfoCustomObjectDatumCallback; 
+	ScopedCallback<eventpp::CallbackList<void(uint32_t&)>> display2DInfoCustomObjectDatumCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowEntityObjectTypeCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowEntityTagNameCallback;
 	ScopedCallback<ToggleEvent> display2DInfoShowEntityPositionCallback;
@@ -280,7 +312,7 @@ private:
 	{
 		// update getEntityDataAsString and getGameDataAsString with services or nullopt as settings dictate.
 		// any setting changes causes all settings to be updated - settings changes don't happen often so performance impact is whatever.
-	
+
 		try
 		{
 			lockOrThrow(settingsWeak, settings);
@@ -320,6 +352,7 @@ private:
 
 			getEntityDataAsString.ss << std::setprecision(settings->display2DInfoFloatPrecision->GetValue());
 
+			textLayoutChanged = true;
 		}
 		catch (HCMRuntimeException ex)
 		{
@@ -407,9 +440,9 @@ public:
 
 
 	{
-		
+
 		bool atLeastOneServiceIsWorking = false;
-		
+
 #define resolveOptionalDisplayInfoService(varName, enumName)					\
 		try													\
 		{													\
@@ -420,7 +453,7 @@ public:
 		{													\
 			PLOG_ERROR << "DisplayPlayerInfoImpl could not resolve optional service: " << nameof(varName) << ", error: " << ex.what();				\
 		}
-		
+
 
 		resolveOptionalDisplayInfoService(getObjectPhysicsOptionalWeak, GetObjectPhysics);
 		resolveOptionalDisplayInfoService(getPlayerViewAngleOptionalWeak, GetPlayerViewAngle);

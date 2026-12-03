@@ -170,7 +170,7 @@
 					((display2DInfoShowEntityVehicleHealth, (ALL_SUPPORTED_GAMES)))\
 	((display2DInfoSettingsVisualSubheading, (ALL_SUPPORTED_GAMES)))\
 			((display2DInfoAnchorCorner, (ALL_SUPPORTED_GAMES)))\
-			((display2DInfoScreenOffset, (ALL_SUPPORTED_GAMES)))\
+			((display2DInfoScreenMargin, (ALL_SUPPORTED_GAMES)))\
 			((display2DInfoFontSize, (ALL_SUPPORTED_GAMES)))\
 			((display2DInfoFontColour, (ALL_SUPPORTED_GAMES)))\
 			((display2DInfoFloatPrecision, (ALL_SUPPORTED_GAMES)))\

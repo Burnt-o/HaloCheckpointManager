@@ -78,12 +78,12 @@ private:
 			)
 		{
 			PLOG_DEBUG << "GUIElementEnum::" << magic_enum::enum_name(guielementenum) << " for game " << game.toString() << " does not support WinStore version of MCC (steam only), skipping construction";
-			return std::nullopt; // don't construct 
+			return std::nullopt; // don't construct
 		}
 
 
 		PLOG_DEBUG << "attempting to construct guielement: " << magic_enum::enum_name(guielementenum) << " for game: " << game.toString();
-		try 
+		try
 		{
 			// check for failed required services
 			if (guireq->getRequiredServicesPerGUIElement().contains(guielementenum))
@@ -202,7 +202,7 @@ private:
 					return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUISimpleButton<false>>
 						(game, ToolTipCollection("Shows a modal list of optional cheat services that failed to initialise, sorted by game"), std::nullopt, "Show optional cheat service failures", settings->showGUIFailures));
 
-					
+
 
 
 				case GUIElementEnum::OBSBypassToggleGUI:
@@ -225,7 +225,7 @@ private:
 			case GUIElementEnum::saveManagementHeadingGUI:
 				return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIHeading>
 					(game, ToolTipCollection("Features for managing your checkpoints (savestates)"), "Save Management", headerChildElements
-						{ 
+						{
 							createNestedElement(GUIElementEnum::forceCheckpointGUI),
 							createNestedElement(GUIElementEnum::forceRevertGUI),
 							createNestedElement(GUIElementEnum::forceDoubleRevertGUI),
@@ -242,7 +242,7 @@ private:
 							createNestedElement(GUIElementEnum::naturalCheckpointDisableGUI),
 							createNestedElement(GUIElementEnum::forceFutureCheckpointGUI),
 							createNestedElement(GUIElementEnum::forceMissionRestartGUI),
-							
+
 						}));
 
 				case GUIElementEnum::forceCheckpointGUI:
@@ -435,7 +435,7 @@ private:
 				case GUIElementEnum::invulnGUI:
 					return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIInvulnerability>
 						(game, ToolTipCollection("Makes the player invulnerable to all damage and kill triggers"), RebindableHotkeyEnum::invuln, "Invulnerability", settings->invulnerabilityToggle
-							)); 
+							));
 
 
 				case GUIElementEnum::invulnerabilitySettingsSubheading:
@@ -615,8 +615,8 @@ private:
 
 				case GUIElementEnum::switchBSPGUI:
 					return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIButtonAndInt<true>>
-						(game, ToolTipCollection("Loads a different part of the map by index"), RebindableHotkeyEnum::switchBSP, 
-							((game.operator GameState::Value() == GameState::Value::Halo1 || game.operator GameState::Value() == GameState::Value::Halo2) ? "Switch BSP to" : "Switch Zone Set to"), 
+						(game, ToolTipCollection("Loads a different part of the map by index"), RebindableHotkeyEnum::switchBSP,
+							((game.operator GameState::Value() == GameState::Value::Halo1 || game.operator GameState::Value() == GameState::Value::Halo2) ? "Switch BSP to" : "Switch Zone Set to"),
 							"Index",
 							settings->switchBSPIndex, settings->switchBSPEvent));
 
@@ -738,7 +738,7 @@ private:
 							(game, ToolTipCollection("Execute the command currently in the console (without clearing the console)"), RebindableHotkeyEnum::commandConsoleExecuteBuffer,
 								"Execute Command",
 								settings->commandConsoleExecuteBufferEvent));
-	
+
 				case GUIElementEnum::disableBarriersToggle:
 					return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUISimpleToggle<true>>
 						(game, ToolTipCollection("Disable Barriers (aka Soft Ceilings)"), RebindableHotkeyEnum::disableBarriers, "Disable Barriers", settings->disableBarriersToggle));
@@ -787,7 +787,7 @@ private:
 			case GUIElementEnum::overlaysHeadingGUI:
 				return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIHeading>
 					(game, ToolTipCollection("Overlays that various information over the top of the game view"), "Overlays", headerChildElements
-						{ 
+						{
 							createNestedElement(GUIElementEnum::renderDistance3DGUI),
 							createNestedElement(GUIElementEnum::display2DInfoToggleGUI),
 							createNestedElement(GUIElementEnum::display2DInfoSettingsInfoSubheading),
@@ -851,7 +851,7 @@ private:
 
 					case GUIElementEnum::display2DInfoShowBSP:
 						return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUISimpleToggle<false>>
-							(game, ToolTipCollection(""), std::nullopt, 
+							(game, ToolTipCollection(""), std::nullopt,
 								("Show BSP Index"),
 								settings->display2DInfoShowBSP));
 
@@ -1009,7 +1009,7 @@ private:
 						(game, ToolTipCollection("Cosmetic/visual settings for how the info should be displayed"), "Visual Settings", headerChildElements
 							{
 							createNestedElement(GUIElementEnum::display2DInfoAnchorCorner),
-							createNestedElement(GUIElementEnum::display2DInfoScreenOffset),
+							createNestedElement(GUIElementEnum::display2DInfoScreenMargin),
 							createNestedElement(GUIElementEnum::display2DInfoFontSize),
 							createNestedElement(GUIElementEnum::display2DInfoFontColour),
 							createNestedElement(GUIElementEnum::display2DInfoFloatPrecision),
@@ -1020,10 +1020,9 @@ private:
 						return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIComboEnum<SettingsEnums::ScreenAnchorEnum, 100.f>>
 							(game, ToolTipCollection(""), "Corner to Anchor to", settings->display2DInfoAnchorCorner));
 
-					case GUIElementEnum::display2DInfoScreenOffset:
-						return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared < GUIVec2 < false, false, 0, SliderParam<SimpleMath::Vector2>({0.f, 0.f}, {1600.f, 1000.f}, ImGuiSliderFlags_None) >>
-							(game, ToolTipCollection(""), "Pixel Offset from Corner", settings->display2DInfoScreenOffset, "Horizontal", "Vertical"));
-
+					case GUIElementEnum::display2DInfoScreenMargin:
+						return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared < GUIVec2 < false, false, 0, SliderParam<SimpleMath::Vector2>({0.f, 0.f}, {500.f, 500.f}, ImGuiSliderFlags_None) >>
+							(game, ToolTipCollection(""), "Pixel Margin from Corner", settings->display2DInfoScreenMargin, "Horizontal", "Vertical"));
 
 					case GUIElementEnum::display2DInfoFontSize:
 						return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIFloat<SliderParam<float>(6.f, 120.f)>>
@@ -1146,7 +1145,7 @@ private:
 							(game, ToolTipCollection("Decimal precision of viewAngleLine distance text"), "Global Distance Precision", settings->viewAngleLine3DGlobalDistancePrecision));
 
 
-						
+
 
 				case GUIElementEnum::triggerOverlayToggle:
 					return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUISimpleToggle<true>>
@@ -1480,7 +1479,7 @@ private:
 							createNestedElement(GUIElementEnum::sensFontSize),
 							createNestedElement(GUIElementEnum::sensFontColour),
 
-							
+
 						}));
 
 
@@ -1554,7 +1553,7 @@ private:
 			case GUIElementEnum::cameraHeadingGUI:
 				return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIHeading>
 					(game, ToolTipCollection("Tools to manipulate the camera"), "Camera", headerChildElements
-						{ 
+						{
 							createNestedElement(GUIElementEnum::hideHUDToggle),
 							createNestedElement(GUIElementEnum::editPlayerViewAngleSubheading),
 							createNestedElement(GUIElementEnum::editPlayerViewAngleIDSubheading),
@@ -2058,7 +2057,7 @@ private:
 								(game, ToolTipCollection("Anchors the camera position to an objects rotation, staying on the same side of it as it turns around"), RebindableHotkeyEnum::freeCameraAnchorPositionToObjectRotation, "Anchor Camera Position to Object Rotation", settings->freeCameraAnchorPositionToObjectRotation
 							));
 
-						
+
 
 					case GUIElementEnum::freeCameraAnchorRotationToObjectPosition:
 						return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIToggleWithChildren<GUIToggleWithChildrenParameters::ShowWhenTrue, true>>
@@ -2189,10 +2188,10 @@ private:
 								return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIFloat<>>
 									(game, ToolTipCollection("0 to 1 value controlling smoothness of the input. Low values make the camera sluggish, high values make it fast and snappy."), "Snap Factor##freeCameraAnchorFOVToObjectDistanceFOVInterpolatorLinearFactor", settings->freeCameraAnchorFOVToObjectDistanceFOVInterpolatorLinearFactor));
 */
-				
+
 				case GUIElementEnum::changeOOBBackgroundToggle:
 					return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIToggleWithChildren<GUIToggleWithChildrenParameters::ShowWhenTrue, false>>
-						(game, ToolTipCollection("Allows you to change the background colour of the void when out-of-bounds"), std::nullopt, "Override OOB Background Color", settings->changeOOBBackgroundToggle, 
+						(game, ToolTipCollection("Allows you to change the background colour of the void when out-of-bounds"), std::nullopt, "Override OOB Background Color", settings->changeOOBBackgroundToggle,
 							headerChildElements{
 								createNestedElement(GUIElementEnum::changeOOBBackgroundColor),
 							}));
@@ -2212,12 +2211,12 @@ private:
 					(game, ToolTipCollection("this is where theater stuff would go IF I HAD ANY"), "Camera", headerChildElements{ std::nullopt }));
 
 
-			
+
 
 			case GUIElementEnum::debugHeadingGUI:
 				return std::optional<std::shared_ptr<IGUIElement>>(std::make_shared<GUIHeading>
 					(game, ToolTipCollection("Debug tools"), "Debug", headerChildElements
-						{ 
+						{
 						createNestedElement(GUIElementEnum::getPlayerDatumGUI),
 						createNestedElement(GUIElementEnum::getObjectAddressGUI),
 						createNestedElement(GUIElementEnum::getTagAddressGUI),

@@ -822,11 +822,11 @@ public:
 			nameof(display2DInfoAnchorCorner)
 		);
 
-	std::shared_ptr<BinarySetting<SimpleMath::Vector2>> display2DInfoScreenOffset = std::make_shared<BinarySetting<SimpleMath::Vector2>>
+	std::shared_ptr<BinarySetting<SimpleMath::Vector2>> display2DInfoScreenMargin = std::make_shared<BinarySetting<SimpleMath::Vector2>>
 		(
-			SimpleMath::Vector2{400, 400},
-			[](SimpleMath::Vector2 in) { return in.x >= 0 && in.y >= 0; }, // no negative offsets
-			nameof(display2DInfoScreenOffset)
+			SimpleMath::Vector2{10, 10},
+			[](SimpleMath::Vector2 in) { return in.x >= 0 && in.y >= 0; },
+			nameof(display2DInfoScreenMargin)
 		);
 
 	std::shared_ptr<BinarySetting<float>> display2DInfoFontSize = std::make_shared<BinarySetting<float>>
@@ -2134,7 +2134,7 @@ public:
 		display2DInfoShowEntityRechargeCooldown,
 		display2DInfoShowEntityVehicleHealth,
 		display2DInfoAnchorCorner,
-		display2DInfoScreenOffset,
+		display2DInfoScreenMargin,
 		display2DInfoFontSize,
 		display2DInfoFontColour,
 		display2DInfoFloatPrecision,
