@@ -54,8 +54,6 @@ private:
 
 
 
-	// we'll swap between rendering dataA and B on every tick event to prevent having to use a blocking mutex (since rendering & updating both want to access the strings and run from different threads)
-	bool useDataA = true; // false means use dataB
 	bool currentlyTrackingPlayer;
 	bool currentlyTrackingCustomObject;
 
@@ -65,10 +63,14 @@ private:
 		size_t mostLines       = 0;
 	};
 
-	std::string   dataStringA;
-	std::string   dataStringB;
-	TextBlockSize dataStringABlockSize;
-	TextBlockSize dataStringBBlockSize;
+	struct DisplayedText
+	{
+		std::string   text;
+		TextBlockSize blockSize;
+	};
+
+	std::mutex    displayedTextMutex;
+	DisplayedText displayedText;
 
 	std::atomic<bool> textLayoutChanged = true;
 	TextBlockSize     largestTextBlock;
@@ -142,7 +144,6 @@ private:
 	std::weak_ptr<GetObjectAddress> getObjectAddressWeak;
 
 
-	// fires every game tick, updates info (dataString) if isActive. Alternate which data string to use every game tick
 	void onGameTickEvent(uint32_t currentGameTick)
 	{
 		LOG_ONCE(PLOG_VERBOSE << "onGameTickEvent");
@@ -152,18 +153,20 @@ private:
 
 		try
 		{
-			getGameDataAsString.updateGameData(!useDataA, currentGameTick);
+			DisplayedText nextText;
+			nextText.text = getGameDataAsString.buildDataString(currentGameTick);
+			if (currentlyTrackingPlayer)
+			{
+				nextText.text.append(getPlayerDataAsString.buildDataString());
+			}
+			if (currentlyTrackingCustomObject)
+			{
+				nextText.text.append(getEntityDataAsString.buildDataString());
+			}
+			nextText.blockSize = trackTextBlockSize(nextText.text);
 
-			if (currentlyTrackingPlayer) getPlayerDataAsString.updatePlayerData(!useDataA);
-			if (currentlyTrackingCustomObject) getEntityDataAsString.updateEntityData(!useDataA);
-
-			std::string* dataString = !useDataA ? &dataStringA : &dataStringB;
-			*dataString = getGameDataAsString.getDataString(!useDataA);
-			if (currentlyTrackingPlayer) dataString->append(getPlayerDataAsString.getDataString(!useDataA));
-			if (currentlyTrackingCustomObject) dataString->append(getEntityDataAsString.getDataString(!useDataA));
-			(!useDataA ? dataStringABlockSize : dataStringBBlockSize) = trackTextBlockSize(*dataString);
-
-			useDataA = !useDataA;
+			std::scoped_lock lock(displayedTextMutex);
+			std::swap(displayedText, nextText);
 		}
 		catch (HCMRuntimeException ex)
 		{
@@ -198,21 +201,23 @@ private:
 		{
 			lockOrThrow(settingsWeak, settings);
 
-			const bool          renderDataA    = useDataA;
-			const std::string*  stringToRender = renderDataA ? &dataStringA : &dataStringB;
-			const TextBlockSize blockToRender  = renderDataA ? dataStringABlockSize : dataStringBBlockSize;
+			DisplayedText textToRender;
+			{
+				std::scoped_lock lock(displayedTextMutex);
+				textToRender = displayedText;
+			}
 
-			const auto displayInfoScreenPosition = getTextBlockPosition(screenSize, blockToRender, settings->display2DInfoAnchorCorner->GetValue(), settings->display2DInfoScreenMargin->GetValue());
+			const auto displayInfoScreenPosition = getTextBlockPosition(screenSize, textToRender.blockSize, settings->display2DInfoAnchorCorner->GetValue(), settings->display2DInfoScreenMargin->GetValue());
 
 			auto fontColour = ImGui::ColorConvertFloat4ToU32(settings->display2DInfoFontColour->GetValue());
 
 			if (settings->display2DInfoOutline->GetValue())
 			{
-				RenderTextHelper::drawOutlinedText(*stringToRender, displayInfoScreenPosition, fontColour, fontSize);
+				RenderTextHelper::drawOutlinedText(textToRender.text, displayInfoScreenPosition, fontColour, fontSize);
 			}
 			else
 			{
-				RenderTextHelper::drawText(*stringToRender, displayInfoScreenPosition, fontColour, fontSize);
+				RenderTextHelper::drawText(textToRender.text, displayInfoScreenPosition, fontColour, fontSize);
 			}
 
 
