@@ -14,16 +14,10 @@
 template <GameState::Value gameT>
 class GetPlayerDataAsString
 {
-private:
-	std::string dataStringA;
-	std::string dataStringB;
-
 public:
-	std::string_view getDataString(bool useDataStringA) { return useDataStringA ? dataStringA : dataStringB; }
-
 	// setup stringstream formatting flags and preallocate some memory
 	std::ostringstream ss = (static_cast<std::ostringstream&&>(std::ostringstream{} << std::setprecision(6) << std::fixed << std::showpos << std::string(200, '\0')));
-	void updatePlayerData(bool useDataStringA)
+	std::string buildDataString()
 	{
 		ss.str("");
 
@@ -32,7 +26,7 @@ public:
 
 		lockOrThrow(getObjectAddressWeak, getObjectAddress);
 
-		LOG_ONCE(PLOG_VERBOSE << "GetPlayerDataAsString::updatePlayerData");
+		LOG_ONCE(PLOG_VERBOSE << "GetPlayerDataAsString::buildDataString");
 
 		lockOrThrow(getPlayerDatumWeak, getPlayerDatum)
 		Datum playerDatum = getPlayerDatum->getPlayerDatum();
@@ -162,16 +156,8 @@ public:
 		{
 			ss << " Invalid Datum!" << std::endl;
 		}
-			
 
-		if (useDataStringA)
-		{
-			dataStringA = ss.str();
-		}
-		else
-		{
-			dataStringB = ss.str();
-		}
+		return ss.str();
 	}
 
 	GetPlayerDataAsString(std::weak_ptr<GetObjectAddress> getObjectAddress, std::weak_ptr<GetPlayerDatum> getPlayerDatum)

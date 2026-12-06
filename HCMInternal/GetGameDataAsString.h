@@ -10,16 +10,10 @@
 template <GameState::Value gameT>
 class GetGameDataAsString
 {
-private:
-	std::string dataStringA = "I have a big butt and my butt smells and I like to kiss my own butt";
-	std::string dataStringB = "";
-
 public:
-	std::string_view getDataString(bool useDataStringA) { return useDataStringA ? dataStringA : dataStringB; }
-
 	// setup stringstream formatting flags and preallocate some memory
 	std::ostringstream ss = (static_cast<std::ostringstream&&>(std::ostringstream{} << std::setprecision(6) << std::fixed << std::showpos << std::string(200, '\0')));
-	void updateGameData(bool useDataStringA, int gameTick)
+	std::string buildDataString(int gameTick)
 	{
 		ss.str("");
 
@@ -78,17 +72,7 @@ public:
 
 		}
 
-
-
-
-		if (useDataStringA)
-		{
-			dataStringA = ss.str();
-		}
-		else
-		{
-			dataStringB = ss.str();
-		}
+		return ss.str();
 	}
 
 	// optional injected services

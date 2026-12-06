@@ -8,24 +8,10 @@
 template <GameState::Value gameT>
 class GetEntityDataAsString // mostly designed for ai actors
 {
-private:
-	std::string dataStringA;
-	std::string dataStringB;
-
-
 public:
-	// shit.. stringstreams are non contigous so can't have stringview. tho cpp20 may have a workaround? https://stackoverflow.com/questions/47115334/any-way-to-get-an-stdstring-view-from-an-stdostringstream-without-copying
-	// std::move ? 
-	// well.. appending to a string might not be performance necessary anyway...
-	// https://stackoverflow.com/questions/14741144/stdstringstream-vs-stdstring-for-concatenating-many-strings
-		// (you can add operator << to std::strings for concatanation)
-	// note that you can reserve the expected size of strings
-
-	std::string_view getDataString(bool useDataStringA) { return useDataStringA ? dataStringA : dataStringB; }
-
 	// setup stringstream formatting flags and preallocate some memory
 	std::ostringstream ss = (static_cast<std::ostringstream&&>(std::ostringstream{} << std::setprecision(6) << std::fixed << std::showpos << std::string(200, '\0')));
-	void updateEntityData(bool useDataStringA)
+	std::string buildDataString()
 	{
 		ss.str("");
 
@@ -152,17 +138,7 @@ public:
 			ss << " Invalid Datum!" << std::endl;
 		}
 
-
-	
-
-		if (useDataStringA)
-		{
-			dataStringA = ss.str();
-		}
-		else
-		{
-			dataStringB = ss.str();
-		}
+		return ss.str();
 	}
 
 
