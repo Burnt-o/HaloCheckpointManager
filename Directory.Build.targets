@@ -1,0 +1,7 @@
+<Project>
+	<ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)' == '.vcxproj'">
+		<ResourceCompile>
+			<PreprocessorDefinitions>HCM_VERSION=$(VersionPrefix.Replace('.', ','));%(PreprocessorDefinitions)</PreprocessorDefinitions>
+		</ResourceCompile>
+	</ItemDefinitionGroup>
+</Project>
